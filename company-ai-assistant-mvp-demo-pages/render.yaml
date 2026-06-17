@@ -1,0 +1,16 @@
+# Blueprint для Render.com — деплой бэкенда (Этап 2).
+# В Render: New + -> Blueprint -> укажите этот репозиторий.
+services:
+  - type: web
+    name: centr-krasok-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false        # вставьте строку подключения Neon в дашборде Render
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PORT
+        value: 3000

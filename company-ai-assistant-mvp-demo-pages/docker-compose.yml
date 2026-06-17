@@ -1,0 +1,19 @@
+# Локальный PostgreSQL для разработки/тестов.
+# ВНИМАНИЕ: это работает, только пока запущен Docker на вашем ноуте.
+# Для «всегда онлайн» базы используйте облачный Neon/Supabase (см. STAGE2.md).
+services:
+  db:
+    image: postgres:16
+    container_name: ck_crm_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ck
+      POSTGRES_PASSWORD: ckpass
+      POSTGRES_DB: centr_krasok
+    ports:
+      - "5432:5432"
+    volumes:
+      - ck_pgdata:/var/lib/postgresql/data
+
+volumes:
+  ck_pgdata:
