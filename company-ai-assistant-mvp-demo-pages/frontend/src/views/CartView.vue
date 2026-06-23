@@ -71,6 +71,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../stores/cart'
+import { crmApi } from '../crm/api'
 
 const cart = useCartStore()
 const router = useRouter()
@@ -96,7 +97,7 @@ function applyPromo() {
   }
 }
 
-function createOrderRequest() {
+async function createOrderRequest() {
   let profile = {}
 
   try {
@@ -111,6 +112,12 @@ function createOrderRequest() {
     return
   }
 
+  const items = cart.items.map(item => ({
+    id: item.product.id,
+    name: item.product.name,
+    quantity: item.quantity
+  }))
+
   const request = {
     id: Date.now(),
     type: 'Заявка из корзины',
@@ -119,16 +126,30 @@ function createOrderRequest() {
     phone: profile.phone,
     date: new Date().toLocaleString('ru-RU'),
     total: cart.total,
-    items: cart.items.map(item => ({
-      id: item.product.id,
-      name: item.product.name,
-      quantity: item.quantity
-    })),
+    items,
     comment: 'Клиент оформил заявку из корзины на сайте.'
   }
 
   const saved = JSON.parse(window.localStorage.getItem('paintRequests') || '[]')
   window.localStorage.setItem('paintRequests', JSON.stringify([request, ...saved]))
+
+  // Отправляем заявку из корзины в CRM дизайнера.
+  try {
+    await crmApi.createLead({
+      full_name: profile.name,
+      phone: profile.phone,
+      title: 'Заявка из корзины',
+      amount: cart.total,
+      details:
+        'Состав заказа: ' +
+        (items.map(i => `${i.name} × ${i.quantity}`).join(', ') || '—')
+    })
+  } catch (e) {
+    window.alert(
+      'Заявка сохранена в истории, но не отправилась в CRM: ' +
+      e.message + '. Проверьте, что бэкенд запущен.'
+    )
+  }
 
   cart.clearCart()
   router.push('/profile')

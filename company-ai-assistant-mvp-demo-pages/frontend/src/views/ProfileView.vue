@@ -27,7 +27,9 @@
             <input v-model.trim="form.phone" type="tel" placeholder="+7 ___ ___ __ __" autocomplete="tel" />
           </div>
 
-          <button class="btn btn-primary mt-4">Сохранить данные</button>
+          <button class="btn btn-primary mt-4" :disabled="sending">
+            {{ sending ? 'Отправляем…' : 'Сохранить данные' }}
+          </button>
 
           <p v-if="notice" class="notice">{{ notice }}</p>
         </form>
@@ -38,7 +40,8 @@
           <div>
             <h1>История заявок</h1>
             <p class="hint">
-              Для MVP заявки сохраняются в localStorage браузера. Позже это можно заменить на Supabase, Firebase или backend.
+              Заявка отправляется в CRM дизайнера (раздел «Мои клиенты»). Копия истории также
+              сохраняется в этом браузере, чтобы вы видели свои обращения.
             </p>
           </div>
 
@@ -94,8 +97,10 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { crmApi } from '../crm/api'
 
 const activeTab = ref('data')
+const sending = ref(false)
 const notice = ref('')
 const requests = ref([])
 
@@ -136,11 +141,14 @@ function saveRequests() {
   window.localStorage.setItem('paintRequests', JSON.stringify(requests.value))
 }
 
-function saveProfile() {
+async function saveProfile() {
   if (!form.name || !form.phone) {
     notice.value = 'Заполните имя и номер телефона.'
     return
   }
+
+  if (sending.value) return
+  sending.value = true
 
   const profile = {
     name: form.name,
@@ -163,8 +171,23 @@ function saveProfile() {
   requests.value = [request, ...requests.value]
   saveRequests()
 
-  notice.value = 'Данные сохранены. Заявка добавлена в историю.'
-  activeTab.value = 'history'
+  // Отправляем заявку в CRM дизайнера (появится в «Мои клиенты» и на доске).
+  try {
+    await crmApi.createLead({
+      full_name: form.name,
+      phone: form.phone,
+      title: 'Заявка с сайта',
+      details: 'Клиент оставил контактные данные в личном кабинете на сайте.'
+    })
+    notice.value = 'Данные сохранены. Заявка отправлена дизайнеру и добавлена в историю.'
+  } catch (e) {
+    notice.value =
+      'Данные сохранены в истории, но не удалось отправить заявку в CRM: ' +
+      e.message + '. Проверьте, что бэкенд запущен.'
+  } finally {
+    sending.value = false
+    activeTab.value = 'history'
+  }
 }
 
 function clearRequests() {

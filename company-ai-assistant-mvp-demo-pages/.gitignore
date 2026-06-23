@@ -1,0 +1,15 @@
+# Зависимости
+node_modules/
+
+# Сборка фронтенда
+frontend/dist/
+
+# Локальная база SQLite (создаётся при запуске бэкенда)
+database/database.sqlite
+
+# Секреты
+.env
+*.local
+
+# Логи
+*.log
